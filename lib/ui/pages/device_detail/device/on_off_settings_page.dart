@@ -116,7 +116,7 @@ class _OnOffSettingsPageState extends State<OnOffSettingsPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SettingsLabelRow(
-                  label: 'OFF By Magnet',
+                  label: 'ON/Off Method',
                   child: BlueValueButton(
                     text: Lw003OptionLists.offByMagneticOptions[_offByMagneticIndex],
                     onTap: _pickOffByMagnetic,
@@ -124,7 +124,7 @@ class _OnOffSettingsPageState extends State<OnOffSettingsPage> {
                 ),
                 const SettingsDivider(),
                 SettingsSwitchRow(
-                  label: 'OFF By Button',
+                  label: 'OFF By Magent',
                   value: _offByButton,
                   onChanged: (_) => _toggle(
                     current: _offByButton,

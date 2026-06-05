@@ -58,8 +58,37 @@ extension Lw003ProtocolNamedReadApi on Lw003ProtocolApi {
   Future<Lw003ParamResult> readAdvInterval() => readParam(Lw003ParamKey.advInterval);
   Future<Lw003ParamResult> readAdvTxPower() => readParam(Lw003ParamKey.advTxPower);
   Future<Lw003ParamResult> readAdvName() => readParam(Lw003ParamKey.advName);
+  Future<Lw003ParamResult> readDeviceMode() => readParam(Lw003ParamKey.deviceMode);
   Future<Lw003ParamResult> readPeriodicModeReportInterval() =>
       readParam(Lw003ParamKey.periodicModeReportInterval);
+  Future<Lw003ParamResult> readTimeModeReportTimePoint() =>
+      readParam(Lw003ParamKey.timeModeReportTimePoint);
+  Future<Lw003ParamResult> readMotionModeStartEnable() =>
+      readParam(Lw003ParamKey.motionModeStartEnable);
+  Future<Lw003ParamResult> readMotionModeStartFixEnable() =>
+      readParam(Lw003ParamKey.motionModeStartFixEnable);
+  Future<Lw003ParamResult> readMotionModeStartNumber() =>
+      readParam(Lw003ParamKey.motionModeStartNumber);
+  Future<Lw003ParamResult> readMotionModeTripEnable() =>
+      readParam(Lw003ParamKey.motionModeTripEnable);
+  Future<Lw003ParamResult> readMotionModeTripFixEnable() =>
+      readParam(Lw003ParamKey.motionModeTripFixEnable);
+  Future<Lw003ParamResult> readMotionModeTripReportInterval() =>
+      readParam(Lw003ParamKey.motionModeTripReportInterval);
+  Future<Lw003ParamResult> readMotionModeEndEnable() =>
+      readParam(Lw003ParamKey.motionModeEndEnable);
+  Future<Lw003ParamResult> readMotionModeEndFixEnable() =>
+      readParam(Lw003ParamKey.motionModeEndFixEnable);
+  Future<Lw003ParamResult> readMotionModeEndReportInterval() =>
+      readParam(Lw003ParamKey.motionModeEndReportInterval);
+  Future<Lw003ParamResult> readMotionModeEndNumber() =>
+      readParam(Lw003ParamKey.motionModeEndNumber);
+  Future<Lw003ParamResult> readMotionModeEndTimeout() =>
+      readParam(Lw003ParamKey.motionModeEndTimeout);
+  Future<Lw003ParamResult> readMotionModeStationaryFixEnable() =>
+      readParam(Lw003ParamKey.motionModeStationaryFixEnable);
+  Future<Lw003ParamResult> readMotionModeStationaryReportInterval() =>
+      readParam(Lw003ParamKey.motionModeStationaryReportInterval);
   Future<Lw003ParamResult> readFilterPhy() => readParam(Lw003ParamKey.filterPhy);
   Future<Lw003ParamResult> readFilterRssi() => readParam(Lw003ParamKey.filterRssi);
   Future<Lw003ParamResult> readFilterRelationship() =>
@@ -125,6 +154,10 @@ extension Lw003ProtocolNamedReadApi on Lw003ProtocolApi {
       readParam(Lw003ParamKey.filterMkPirDelayResStatus);
   Future<Lw003ParamResult> readFilterMkPirMajor() => readParam(Lw003ParamKey.filterMkPirMajor);
   Future<Lw003ParamResult> readFilterMkPirMinor() => readParam(Lw003ParamKey.filterMkPirMinor);
+  Future<Lw003ParamResult> readFilterNanoEnable() => readParam(Lw003ParamKey.filterNanoEnable);
+  Future<Lw003ParamResult> readFilterNanoAdvType() => readParam(Lw003ParamKey.filterNanoAdvType);
+  Future<Lw003ParamResult> readFilterNanoTriggerStatus() =>
+      readParam(Lw003ParamKey.filterNanoTriggerStatus);
   Future<Lw003ParamResult> readFilterOtherEnable() => readParam(Lw003ParamKey.filterOtherEnable);
   Future<Lw003ParamResult> readFilterOtherRelationship() =>
       readParam(Lw003ParamKey.filterOtherRelationship);
@@ -193,11 +226,16 @@ extension Lw003ProtocolNamedReadApi on Lw003ProtocolApi {
 extension Lw003ProtocolNamedWriteApi on Lw003ProtocolApi {
   Future<bool> writeCloseEmpty() => writeParam(Lw003ParamKey.close, const []);
   Future<bool> writeRebootEmpty() async {
-    final ok = await writeParam(Lw003ParamKey.reboot, const []);
-    if (ok) {
+    try {
+      final ok = await writeParam(Lw003ParamKey.reboot, const []);
+      if (ok) {
+        client.stageRebootDisconnect();
+      }
+      return ok;
+    } on Lw003ProtocolTimeoutException {
       client.stageRebootDisconnect();
+      return true;
     }
-    return ok;
   }
   Future<bool> writeResetEmpty() => writeParam(Lw003ParamKey.reset, const []);
   Future<bool> writeManufacturer(List<int> data) => writeParam(Lw003ParamKey.manufacturer, data);
@@ -255,8 +293,57 @@ extension Lw003ProtocolNamedWriteApi on Lw003ProtocolApi {
   Future<bool> writeAdvInterval(List<int> data) => writeParam(Lw003ParamKey.advInterval, data);
   Future<bool> writeAdvTxPower(List<int> data) => writeParam(Lw003ParamKey.advTxPower, data);
   Future<bool> writeAdvName(List<int> data) => writeParam(Lw003ParamKey.advName, data);
-  Future<bool> writePeriodicModeReportInterval(List<int> data) =>
-      writeParam(Lw003ParamKey.periodicModeReportInterval, data);
+  Future<bool> writeDeviceMode(int mode) =>
+      writeParam(Lw003ParamKey.deviceMode, Lw003ParamHelpers.single(mode));
+  Future<bool> writePeriodicModeReportInterval(int interval) =>
+      writeParam(
+        Lw003ParamKey.periodicModeReportInterval,
+        Lw003ParamHelpers.int32Bytes(interval),
+      );
+  Future<bool> writeTimeModeReportTimePoint(List<int> data) =>
+      writeParam(Lw003ParamKey.timeModeReportTimePoint, data);
+  Future<bool> writeMotionModeStartEnable(int enable) =>
+      writeParam(Lw003ParamKey.motionModeStartEnable, Lw003ParamHelpers.single(enable));
+  Future<bool> writeMotionModeStartFixEnable(int enable) =>
+      writeParam(Lw003ParamKey.motionModeStartFixEnable, Lw003ParamHelpers.single(enable));
+  Future<bool> writeMotionModeStartNumber(int number) =>
+      writeParam(Lw003ParamKey.motionModeStartNumber, Lw003ParamHelpers.single(number));
+  Future<bool> writeMotionModeTripEnable(int enable) =>
+      writeParam(Lw003ParamKey.motionModeTripEnable, Lw003ParamHelpers.single(enable));
+  Future<bool> writeMotionModeTripFixEnable(int enable) =>
+      writeParam(Lw003ParamKey.motionModeTripFixEnable, Lw003ParamHelpers.single(enable));
+  Future<bool> writeMotionModeTripReportInterval(int interval) =>
+      writeParam(
+        Lw003ParamKey.motionModeTripReportInterval,
+        Lw003ParamHelpers.int32Bytes(interval),
+      );
+  Future<bool> writeMotionModeEndEnable(int enable) =>
+      writeParam(Lw003ParamKey.motionModeEndEnable, Lw003ParamHelpers.single(enable));
+  Future<bool> writeMotionModeEndFixEnable(int enable) =>
+      writeParam(Lw003ParamKey.motionModeEndFixEnable, Lw003ParamHelpers.single(enable));
+  Future<bool> writeMotionModeEndReportInterval(int interval) =>
+      writeParam(
+        Lw003ParamKey.motionModeEndReportInterval,
+        Lw003ParamHelpers.uint16Bytes(interval),
+      );
+  Future<bool> writeMotionModeEndNumber(int number) =>
+      writeParam(Lw003ParamKey.motionModeEndNumber, Lw003ParamHelpers.single(number));
+  Future<bool> writeMotionModeEndTimeout(int timeout) =>
+      writeParam(Lw003ParamKey.motionModeEndTimeout, Lw003ParamHelpers.single(timeout));
+  Future<bool> writeMotionModeStationaryFixEnable(int enable) =>
+      writeParam(
+        Lw003ParamKey.motionModeStationaryFixEnable,
+        Lw003ParamHelpers.single(enable),
+      );
+  Future<bool> writeMotionModeStationaryReportInterval(int interval) =>
+      writeParam(
+        Lw003ParamKey.motionModeStationaryReportInterval,
+        Lw003ParamHelpers.uint16Bytes(interval),
+      );
+  Future<bool> writeGpsPosTimeout(int timeout) =>
+      writeParam(Lw003ParamKey.gpsPosTimeoutL76K, Lw003ParamHelpers.uint16Bytes(timeout));
+  Future<bool> writeGpsPdopLimit(int limit) =>
+      writeParam(Lw003ParamKey.gpsPdopLimitL76K, Lw003ParamHelpers.single(limit));
   Future<bool> writeFilterPhy(List<int> data) => writeParam(Lw003ParamKey.filterPhy, data);
   Future<bool> writeFilterRssi(List<int> data) => writeParam(Lw003ParamKey.filterRssi, data);
   Future<bool> writeFilterRelationship(List<int> data) =>
@@ -337,6 +424,12 @@ extension Lw003ProtocolNamedWriteApi on Lw003ProtocolApi {
       writeParam(Lw003ParamKey.filterMkPirMajor, data);
   Future<bool> writeFilterMkPirMinor(List<int> data) =>
       writeParam(Lw003ParamKey.filterMkPirMinor, data);
+  Future<bool> writeFilterNanoEnable(List<int> data) =>
+      writeParam(Lw003ParamKey.filterNanoEnable, data);
+  Future<bool> writeFilterNanoAdvType(List<int> data) =>
+      writeParam(Lw003ParamKey.filterNanoAdvType, data);
+  Future<bool> writeFilterNanoTriggerStatus(List<int> data) =>
+      writeParam(Lw003ParamKey.filterNanoTriggerStatus, data);
   Future<bool> writeFilterOtherEnable(List<int> data) =>
       writeParam(Lw003ParamKey.filterOtherEnable, data);
   Future<bool> writeFilterOtherRelationship(List<int> data) =>

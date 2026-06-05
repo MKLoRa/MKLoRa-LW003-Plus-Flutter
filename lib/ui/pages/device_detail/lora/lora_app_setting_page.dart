@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../../ble/lw003.dart';
@@ -17,11 +19,35 @@ class LoRaAppSettingPage extends StatefulWidget {
 class _LoRaAppSettingPageState extends State<LoRaAppSettingPage> {
   final _syncInterval = TextEditingController();
   final _networkCheck = TextEditingController();
+  StreamSubscription<Lw003DisconnectEvent>? _disconnectSub;
+  var _disconnectDialogShown = false;
 
   @override
   void initState() {
     super.initState();
+    _disconnectSub = widget.session.client.disconnectEvents.listen(_onDisconnect);
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _disconnectSub?.cancel();
+    _syncInterval.dispose();
+    _networkCheck.dispose();
+    super.dispose();
+  }
+
+  Future<void> _onDisconnect(Lw003DisconnectEvent event) async {
+    if (_disconnectDialogShown || !mounted || event.type != 4) {
+      return;
+    }
+    _disconnectDialogShown = true;
+    _disconnectSub?.cancel();
+    await showRebootDisconnectDialogAndPopToScan(
+      context,
+      widget.session,
+      message: event.message,
+    );
   }
 
   Future<void> _load() async {
@@ -62,15 +88,17 @@ class _LoRaAppSettingPageState extends State<LoRaAppSettingPage> {
         api.writeLoraTimeSyncInterval([sync]),
         api.writeLoraNetworkCheckInterval([network]),
       ])).every((r) => r);
-      if (mounted) await saveWithToast(context, () async => ok);
+      if (!ok) {
+        if (mounted) {
+          showProtocolResultToast(context, ok: false);
+        }
+        return;
+      }
+      if (mounted) {
+        showProtocolResultToast(context, ok: true);
+      }
+      await api.writeRebootEmpty();
     });
-  }
-
-  @override
-  void dispose() {
-    _syncInterval.dispose();
-    _networkCheck.dispose();
-    super.dispose();
   }
 
   @override

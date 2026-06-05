@@ -126,6 +126,17 @@ class Lw003DataCodec {
     return points;
   }
 
+  /// GPS fix timing points: midnight is encoded as 1440.
+  static List<int> encodeGpsFixTimePoints(List<Lw003TimePoint> points) {
+    final bytes = <int>[];
+    for (final point in points) {
+      final minutes =
+          point.hour == 0 && point.minute == 0 ? 1440 : point.toMinutes();
+      bytes.addAll(Lw003ParamHelpers.uint16Bytes(minutes));
+    }
+    return bytes;
+  }
+
   static List<int> encodeTimeSegments(List<Lw003TimeSegment> segments) {
     final bytes = <int>[];
     for (final segment in segments) {

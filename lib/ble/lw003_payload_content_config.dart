@@ -269,5 +269,23 @@ class Lw003PayloadContentCatalog {
         Lw003PayloadCheckbox('Raw data - Response', 0x2000),
       ],
     ),
+    Lw003PayloadContentDef(
+      title: 'NanoBeacon Info Content',
+      paramKey: Lw003ParamKey.payloadNanoContent,
+      maxFlag: 0x03FF,
+      flagByteLength: 2,
+      checkboxes: [
+        mac,
+        rssi,
+        timestamp,
+        Lw003PayloadCheckbox('MFG ID', 0x08),
+        Lw003PayloadCheckbox('ADV Type', 0x10),
+        Lw003PayloadCheckbox('Battery Voltage', 0x20),
+        Lw003PayloadCheckbox('Beacon Temperature', 0x40),
+        Lw003PayloadCheckbox('SEC_CNT', 0x80),
+        Lw003PayloadCheckbox('Trigger Status', 0x0100),
+        Lw003PayloadCheckbox('Raw data - Advertising', 0x0200),
+      ],
+    ),
   ];
 }

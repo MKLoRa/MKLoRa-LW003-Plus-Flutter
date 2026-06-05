@@ -11,6 +11,7 @@ import 'filter_bxp_tag_page.dart';
 import 'filter_ibeacon_page.dart';
 import 'filter_mk_pir_page.dart';
 import 'filter_mk_tof_page.dart';
+import 'filter_nano_page.dart';
 import 'filter_other_page.dart';
 import 'filter_tlm_page.dart';
 import 'filter_uid_page.dart';
@@ -39,6 +40,7 @@ class _FilterRawDataPageState extends State<FilterRawDataPage> {
   bool _pir = false;
   bool _tof = false;
   bool _bxpIbeacon = false;
+  bool _nano = false;
 
   @override
   void initState() {
@@ -49,7 +51,7 @@ class _FilterRawDataPageState extends State<FilterRawDataPage> {
   Future<void> _load() async {
     await runWithBleLoading(context, () async {
       final data = (await widget.session.protocol.readFilterRawData()).data;
-      if (!mounted || data.length < 13) return;
+      if (!mounted || data.length < 14) return;
       setState(() {
         _other = data[0] == 1;
         _ibeacon = data[1] == 1;
@@ -64,6 +66,7 @@ class _FilterRawDataPageState extends State<FilterRawDataPage> {
         _pir = data[10] == 1;
         _tof = data[11] == 1;
         _bxpIbeacon = data[12] == 1;
+        _nano = data[13] == 1;
       });
     });
   }
@@ -212,6 +215,12 @@ class _FilterRawDataPageState extends State<FilterRawDataPage> {
                   title: 'MK-TOF',
                   enabled: _tof,
                   onTap: () => _openSubPage(FilterMkTofPage(session: session)),
+                ),
+                const SettingsDivider(),
+                _navRow(
+                  title: 'NanoBeacon Info',
+                  enabled: _nano,
+                  onTap: () => _openSubPage(FilterNanoPage(session: session)),
                 ),
                 const SettingsDivider(),
                 _navRow(

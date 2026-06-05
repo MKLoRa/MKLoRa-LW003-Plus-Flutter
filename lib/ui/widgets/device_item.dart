@@ -16,7 +16,6 @@ class DeviceItem extends StatelessWidget {
     if (device.deviceType == 0x00) {
       return _isLowPower ? 'Low' : 'Full';
     }
-    if (_isLowPower) return 'Low';
     return device.batteryPercentLabel;
   }
 

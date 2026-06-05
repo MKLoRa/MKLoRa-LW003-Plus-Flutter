@@ -6,6 +6,7 @@ import '../../../../ui/widgets/ble_loading_overlay.dart';
 import '../../../../ui/widgets/device_detail/settings_widgets.dart';
 import '../general/axis_setting_page.dart';
 import '../general/ble_settings_page.dart';
+import '../general/gps_fix_settings_page.dart';
 import '../general/th_settings_page.dart';
 
 class GeneralTab extends StatefulWidget {
@@ -91,6 +92,16 @@ class GeneralTabState extends State<GeneralTab> {
     return ListView(
       padding: const EdgeInsets.all(10),
       children: [
+        SettingsCard(
+          child: SettingsNavRow(
+            title: 'GPS Fix Settings',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => GpsFixSettingsPage(session: widget.session),
+              ),
+            ),
+          ),
+        ),
         SettingsCard(
           child: SettingsNavRow(
             title: 'Bluetooth Broadcast Settings',

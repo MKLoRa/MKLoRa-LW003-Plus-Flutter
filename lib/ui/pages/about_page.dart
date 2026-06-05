@@ -73,11 +73,11 @@ class AboutPage extends StatelessWidget {
             ),
           ),
           Positioned.fill(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return SingleChildScrollView(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
@@ -114,33 +114,32 @@ class AboutPage extends StatelessWidget {
                             fontSize: 17,
                           ),
                         ),
-                        const Spacer(),
-                        const Text(
-                          _companyName,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Color(0xFF333333),
-                            fontSize: 20,
-                          ),
-                        ),
-                        const SizedBox(height: 15),
-                        GestureDetector(
-                          onTap: () => _openCompanyWebsite(context),
-                          child: const Text(
-                            _companyWebsite,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Color(0xFF03BFEA),
-                              fontSize: 20,
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: 100 + MediaQuery.paddingOf(context).bottom),
                       ],
                     ),
                   ),
-                );
-              },
+                ),
+                const Text(
+                  _companyName,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Color(0xFF333333),
+                    fontSize: 20,
+                  ),
+                ),
+                const SizedBox(height: 15),
+                GestureDetector(
+                  onTap: () => _openCompanyWebsite(context),
+                  child: const Text(
+                    _companyWebsite,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Color(0xFF03BFEA),
+                      fontSize: 20,
+                    ),
+                  ),
+                ),
+                SizedBox(height: 100 + MediaQuery.paddingOf(context).bottom),
+              ],
             ),
           ),
         ],

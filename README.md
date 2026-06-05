@@ -105,7 +105,7 @@ for (final device in vm.filteredDevices) {
 Scanning stops before connecting. A GATT connection is established and the password is verified when required. Returns a `Lw003DeviceSession`.
 
 ```dart
-import 'package:lw003bpro_flutter/ble/lw003.dart';
+import 'package:lw003plus_flutter/ble/lw003.dart';
 
 // Pick a device from the scan list
 final device = vm.filteredDevices.first;
@@ -277,7 +277,7 @@ UI flow (Device tab → **Local Data Sync**, aligned with native `ExportDataActi
 
 1. **Start** — `readStorageData(days)`; list shows parsed `Time` / `Raw Data`; **Sync** becomes **Stop**; **Start** disabled
 2. **Stop** — `setStorageSyncEnabled(false)`; **Start** enabled again; user may change **Time** and restart
-3. **Export** — writes cache to `{appDocuments}/LW003BPRO/tracked.txt`, then opens the system share sheet
+3. **Export** — writes cache to `{appDocuments}/LW003Plus/tracked.txt`, then opens the system share sheet
 
 ### 4.4 Debugger Log (AA04)
 
@@ -333,8 +333,8 @@ Flow (`Lw003DfuService` + `nordic_dfu`):
 ### Code Example
 
 ```dart
-import 'package:lw003bpro_flutter/dfu/lw003_dfu_coordinator.dart';
-import 'package:lw003bpro_flutter/dfu/lw003_dfu_service.dart';
+import 'package:lw003plus_flutter/dfu/lw003_dfu_coordinator.dart';
+import 'package:lw003plus_flutter/dfu/lw003_dfu_service.dart';
 
 Lw003DfuCoordinator.begin(mac: device.macAddress);
 await session.disconnect();

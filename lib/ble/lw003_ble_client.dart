@@ -280,8 +280,10 @@ class Lw003BleClient {
       final event = Lw003DisconnectEvent.fromNotificationBytes(value);
       if (event != null) {
         _pendingDisconnectEvent = event;
-        if (!_disconnectEventEmitted && !isConnected) {
-          _scheduleDisconnectEvent();
+        if (!_disconnectEventEmitted) {
+          _disconnectEmitTimer?.cancel();
+          _disconnectEmitTimer = null;
+          _emitDisconnectEvent();
         }
       }
       return;

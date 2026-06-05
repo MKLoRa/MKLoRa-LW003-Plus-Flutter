@@ -31,14 +31,19 @@ class _SelfTestPageState extends State<SelfTestPage> {
     return text.endsWith('0') ? value.toStringAsFixed(1) : text;
   }
 
-  final _intervalController = TextEditingController();
-  final _timesController = TextEditingController();
+  final _condition1IntervalController = TextEditingController();
+  final _condition1TimesController = TextEditingController();
+  final _condition2IntervalController = TextEditingController();
+  final _condition2TimesController = TextEditingController();
   StreamSubscription<Lw003DisconnectEvent>? _disconnectSub;
 
-  var _thresholdIndex = 0;
+  var _condition1ThresholdIndex = 0;
+  var _condition2ThresholdIndex = 0;
   var _showSelftestZero = false;
   var _showFlashStatus = false;
   var _showThStatus = false;
+  var _showAxisStatus = false;
+  var _showGpsStatus = false;
   var _pcbaStatus = '0';
 
   @override
@@ -53,8 +58,10 @@ class _SelfTestPageState extends State<SelfTestPage> {
   @override
   void dispose() {
     _disconnectSub?.cancel();
-    _intervalController.dispose();
-    _timesController.dispose();
+    _condition1IntervalController.dispose();
+    _condition1TimesController.dispose();
+    _condition2IntervalController.dispose();
+    _condition2TimesController.dispose();
     super.dispose();
   }
 
@@ -69,45 +76,72 @@ class _SelfTestPageState extends State<SelfTestPage> {
         api.readLowPowerVoltageThreshold(),
         api.readLowPowerMinSampleInterval(),
         api.readLowPowerSampleTimes(),
+        api.readGpsLowPowerVoltageThreshold(),
+        api.readGpsLowPowerMinSampleInterval(),
+        api.readGpsLowPowerSampleTimes(),
       ]);
       if (!mounted) return;
       final selftest = Lw003ParamHelpers.uint8(results[0].data);
       final pcba = Lw003ParamHelpers.uint8(results[1].data);
-      final threshold = Lw003ParamHelpers.uint8(results[2].data);
-      final interval = Lw003ParamHelpers.bytesToInt(results[3].data);
-      final times = Lw003ParamHelpers.uint8(results[4].data);
+      final threshold1 = Lw003ParamHelpers.uint8(results[2].data);
+      final interval1 = Lw003ParamHelpers.bytesToInt(results[3].data);
+      final times1 = Lw003ParamHelpers.uint8(results[4].data);
+      final threshold2 = Lw003ParamHelpers.uint8(results[5].data);
+      final interval2 = Lw003ParamHelpers.bytesToInt(results[6].data);
+      final times2 = Lw003ParamHelpers.uint8(results[7].data);
       setState(() {
         _showSelftestZero = selftest == 0;
         _showFlashStatus = (selftest & 0x01) == 0x01;
         _showThStatus = (selftest & 0x02) == 0x02;
+        _showAxisStatus = (selftest & 0x04) == 0x04;
+        _showGpsStatus = (selftest & 0x08) == 0x08;
         _pcbaStatus = '$pcba';
-        _thresholdIndex = (threshold - 44).clamp(0, _voltageLabels.length - 1);
-        _intervalController.text = '$interval';
-        _timesController.text = '$times';
+        _condition1ThresholdIndex =
+            (threshold1 - 44).clamp(0, _voltageLabels.length - 1);
+        _condition2ThresholdIndex =
+            (threshold2 - 44).clamp(0, _voltageLabels.length - 1);
+        _condition1IntervalController.text = '$interval1';
+        _condition1TimesController.text = '$times1';
+        _condition2IntervalController.text = '$interval2';
+        _condition2TimesController.text = '$times2';
       });
     });
   }
 
-  Future<void> _pickThreshold() async {
+  Future<void> _pickThreshold({required bool condition1}) async {
+    final currentIndex =
+        condition1 ? _condition1ThresholdIndex : _condition2ThresholdIndex;
     final index = await showBottomPicker(
       context: context,
       options: _voltageLabels,
-      selectedIndex: _thresholdIndex,
+      selectedIndex: currentIndex,
     );
     if (index == null || !mounted) return;
-    setState(() => _thresholdIndex = index);
+    setState(() {
+      if (condition1) {
+        _condition1ThresholdIndex = index;
+      } else {
+        _condition2ThresholdIndex = index;
+      }
+    });
   }
 
-  bool _isValid() {
-    final intervalText = _intervalController.text.trim();
-    final timesText = _timesController.text.trim();
+  bool _isConditionValid(TextEditingController interval, TextEditingController times) {
+    final intervalText = interval.text.trim();
+    final timesText = times.text.trim();
     if (intervalText.isEmpty || timesText.isEmpty) return false;
-    final interval = int.tryParse(intervalText);
-    final times = int.tryParse(timesText);
-    if (interval == null || interval < 1 || interval > 1440) return false;
-    if (times == null || times < 1 || times > 100) return false;
+    final intervalValue = int.tryParse(intervalText);
+    final timesValue = int.tryParse(timesText);
+    if (intervalValue == null || intervalValue < 1 || intervalValue > 1440) {
+      return false;
+    }
+    if (timesValue == null || timesValue < 1 || timesValue > 100) return false;
     return true;
   }
+
+  bool _isValid() =>
+      _isConditionValid(_condition1IntervalController, _condition1TimesController) &&
+      _isConditionValid(_condition2IntervalController, _condition2TimesController);
 
   Future<void> _save() async {
     if (!_isValid()) {
@@ -120,17 +154,84 @@ class _SelfTestPageState extends State<SelfTestPage> {
     }
     await runWithBleLoading(context, () async {
       final api = widget.session.protocol;
-      final threshold = _thresholdIndex + 44;
-      final interval = int.parse(_intervalController.text.trim());
-      final times = int.parse(_timesController.text.trim());
+      final threshold1 = _condition1ThresholdIndex + 44;
+      final threshold2 = _condition2ThresholdIndex + 44;
+      final interval1 = int.parse(_condition1IntervalController.text.trim());
+      final times1 = int.parse(_condition1TimesController.text.trim());
+      final interval2 = int.parse(_condition2IntervalController.text.trim());
+      final times2 = int.parse(_condition2TimesController.text.trim());
       var error = false;
-      error |= !(await api.writeLowPowerVoltageThreshold(threshold));
-      error |= !(await api.writeLowPowerMinSampleInterval(interval));
-      error |= !(await api.writeLowPowerSampleTimes(times));
+      error |= !(await api.writeLowPowerVoltageThreshold(threshold1));
+      error |= !(await api.writeLowPowerMinSampleInterval(interval1));
+      error |= !(await api.writeLowPowerSampleTimes(times1));
+      error |= !(await api.writeGpsLowPowerVoltageThreshold(threshold2));
+      error |= !(await api.writeGpsLowPowerMinSampleInterval(interval2));
+      error |= !(await api.writeGpsLowPowerSampleTimes(times2));
       if (mounted) {
         showProtocolResultToast(context, ok: !error);
       }
     });
+  }
+
+  Widget _buildConditionCard({
+    required String title,
+    required int thresholdIndex,
+    required bool condition1,
+    required TextEditingController intervalController,
+    required TextEditingController timesController,
+  }) {
+    return SettingsCard(
+      child: Column(
+        children: [
+          SettingsLabelRow(
+            label: '$title Voltage Threshold',
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                BlueValueButton(
+                  text: _voltageLabels[thresholdIndex],
+                  minWidth: 50,
+                  onTap: () => _pickThreshold(condition1: condition1),
+                ),
+                const SizedBox(width: 10),
+                const Text(
+                  'V',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: DeviceDetailTheme.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SettingsDivider(),
+          SettingsLabelRow(
+            label: 'Min. Sample Interval',
+            child: SettingsTextField(
+              controller: intervalController,
+              hint: '1~1440',
+              maxLength: 4,
+              width: 100,
+              suffix: 'Mins',
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            ),
+          ),
+          const SettingsDivider(),
+          SettingsLabelRow(
+            label: 'Sample Times',
+            child: SettingsTextField(
+              controller: timesController,
+              hint: '1~100',
+              maxLength: 3,
+              width: 100,
+              suffix: 'Times',
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -160,24 +261,62 @@ class _SelfTestPageState extends State<SelfTestPage> {
                     if (_showSelftestZero)
                       const Text(
                         '0',
-                        style: TextStyle(fontSize: 15, color: DeviceDetailTheme.textPrimary),
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: DeviceDetailTheme.textPrimary,
+                        ),
                       ),
-                    if (_showFlashStatus) ...[
-                      if (_showSelftestZero) const SizedBox(width: 20),
-                      const Text(
-                        '1',
-                        style: TextStyle(fontSize: 15, color: DeviceDetailTheme.textPrimary),
-                      ),
-                    ],
-                    if (_showThStatus) ...[
-                      const SizedBox(width: 20),
-                      const Text(
-                        '2',
-                        style: TextStyle(fontSize: 15, color: DeviceDetailTheme.textPrimary),
-                      ),
-                    ],
                   ],
                 ),
+                if (_showFlashStatus ||
+                    _showThStatus ||
+                    _showAxisStatus ||
+                    _showGpsStatus)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
+                      children: [
+                        if (_showFlashStatus)
+                          const Text(
+                            '1',
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: DeviceDetailTheme.textPrimary,
+                            ),
+                          ),
+                        if (_showThStatus) ...[
+                          const SizedBox(width: 40),
+                          const Text(
+                            '2',
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: DeviceDetailTheme.textPrimary,
+                            ),
+                          ),
+                        ],
+                        if (_showAxisStatus) ...[
+                          const SizedBox(width: 40),
+                          const Text(
+                            '3',
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: DeviceDetailTheme.textPrimary,
+                            ),
+                          ),
+                        ],
+                        if (_showGpsStatus) ...[
+                          const SizedBox(width: 40),
+                          const Text(
+                            '4',
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: DeviceDetailTheme.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
@@ -203,57 +342,19 @@ class _SelfTestPageState extends State<SelfTestPage> {
               ],
             ),
           ),
-          SettingsCard(
-            child: Column(
-              children: [
-                SettingsLabelRow(
-                  label: 'Low-Power Voltage Threshold',
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      BlueValueButton(
-                        text: _voltageLabels[_thresholdIndex],
-                        minWidth: 50,
-                        onTap: _pickThreshold,
-                      ),
-                      const SizedBox(width: 10),
-                      const Text(
-                        'V',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: DeviceDetailTheme.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SettingsDivider(),
-                SettingsLabelRow(
-                  label: 'Min. Sample Interval',
-                  child: SettingsTextField(
-                    controller: _intervalController,
-                    hint: '1~1440',
-                    maxLength: 4,
-                    width: 100,
-                    suffix: 'Mins',
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  ),
-                ),
-                const SettingsDivider(),
-                SettingsLabelRow(
-                  label: 'Sample Times',
-                  child: SettingsTextField(
-                    controller: _timesController,
-                    hint: '1~100',
-                    maxLength: 3,
-                    width: 100,
-                    suffix: 'Times',
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  ),
-                ),
-              ],
-            ),
+          _buildConditionCard(
+            title: 'Condition 1',
+            thresholdIndex: _condition1ThresholdIndex,
+            condition1: true,
+            intervalController: _condition1IntervalController,
+            timesController: _condition1TimesController,
+          ),
+          _buildConditionCard(
+            title: 'Condition 2',
+            thresholdIndex: _condition2ThresholdIndex,
+            condition1: false,
+            intervalController: _condition2IntervalController,
+            timesController: _condition2TimesController,
           ),
         ],
       ),

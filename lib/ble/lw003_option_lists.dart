@@ -28,6 +28,15 @@ class Lw003OptionLists {
     'Time-Segmented Mode',
   ];
 
+  /// Native `GpsFixSettingsActivity` GPS fix strategy picker.
+  static const gpsFixStrategies = [
+    'No Report',
+    'Periodic Report',
+    'Timing Report',
+    'Motion Report',
+    'Report with BLE Payload',
+  ];
+
   static const buzzerSounds = ['No', 'Alarm', 'Normal'];
   static const lowPowerPercents = ['10%', '20%', '30%', '40%', '50%', '60%'];
 

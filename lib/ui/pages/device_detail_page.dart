@@ -8,6 +8,7 @@ import '../../ui/theme/device_detail_theme.dart';
 import '../../ui/widgets/ble_loading_overlay.dart';
 import '../../ui/widgets/common_confirm_dialog.dart';
 import '../../viewmodels/ble_scan_view_model.dart';
+import 'device_detail/device_detail_utils.dart';
 import 'device_detail/tabs/device_tab.dart';
 import 'device_detail/tabs/general_tab.dart';
 import 'device_detail/tabs/lora_tab.dart';
@@ -89,7 +90,20 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
         !mounted) {
       return;
     }
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      return;
+    }
     _disconnectDialogShown = true;
+    _disconnectSub?.cancel();
+    if (event.type == 4) {
+      await showRebootDisconnectDialogAndPopToScan(
+        context,
+        widget.session,
+        message: event.message,
+      );
+      return;
+    }
     forceHideBleLoading();
     await showCommonConfirmDialog(
       context: context,
@@ -101,7 +115,6 @@ class _DeviceDetailPageState extends State<DeviceDetailPage> {
       useRootNavigator: true,
     );
     if (!mounted) return;
-    _disconnectSub?.cancel();
     await widget.session.disconnect();
     if (!mounted) return;
     Navigator.of(context).popUntil((route) => route.isFirst);
